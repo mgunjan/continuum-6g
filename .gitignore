@@ -9,3 +9,4 @@ build/
 *.sqlite
 *.sqlite3
 .DS_Store
+.worktrees/
