@@ -9,8 +9,10 @@ import sys
 from typing import Sequence
 
 from continuum6g.kb import HybridKnowledgeBase
+from continuum6g.llm import LlmCodeWriter, detect_live_provider
 from continuum6g.mcp_server import ContinuumMcpServer
 from continuum6g.orchestrator import ContinuumOrchestrator
+from continuum6g.router import ModelRouter
 from continuum6g.substrates import ExperimentManifest, SubstrateRegistry
 
 
@@ -35,6 +37,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     run_parser.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed.")
     run_parser.add_argument("--db", default=":memory:", help="SQLite knowledge base path.")
+    run_parser.add_argument(
+        "--live-llm",
+        action="store_true",
+        help="Use a live LLM provider from env (falls back to offline deterministic CodeWriter if unset).",
+    )
     run_parser.add_argument(
         "--json",
         action="store_true",
@@ -90,7 +97,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         with HybridKnowledgeBase(args.db) as kb:
             kb.seed_default_corpus()
             registry = SubstrateRegistry.default_registry()
-            orchestrator = ContinuumOrchestrator(kb=kb, registry=registry)
+            router = ModelRouter()
+            code_writer_hook = None
+            if args.live_llm:
+                provider = detect_live_provider()
+                if provider is not None:
+                    code_writer_hook = LlmCodeWriter(provider=provider, router=router)
+                else:
+                    sys.stderr.write(
+                        "Note: --live-llm enabled, but no provider key/host found in env "
+                        "(OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OLLAMA_HOST); "
+                        "falling back to offline deterministic CodeWriter.\n"
+                    )
+            orchestrator = ContinuumOrchestrator(
+                kb=kb,
+                registry=registry,
+                router=router,
+                code_writer_hook=code_writer_hook,
+            )
             result = orchestrator.run(
                 intent=args.intent,
                 target_repo=args.target_repo,
