@@ -1,54 +1,33 @@
 # continuum-6g
 
-**Lab-to-field verifiable 6G agentic synthesis & assurance framework.**
+**Offline-first, zero-Docker orchestration skeleton for schema-first 6G spec-to-evidence workflows.**
 
-`continuum-6g` closes the loop from **3GPP / O-RAN / IETF specifications** through **AI-assisted code synthesis**, **digital-twin & protocol verification**, and **cryptographically chained runtime evidence** — runnable locally with zero Docker required, and architected to graduate unchanged to hardware-in-the-loop (HIL) and over-the-air (OTA) testbeds.
+`continuum-6g` is a pure Python 3.10+ stdlib framework that implements a 6-stage SHA-256-chained pipeline (`SpecAnalyzer → CodeAnalyzer → CodeWriter → TestRunner → Analyzer → Ingest`), non-bypassable policy gates, a SQLite FTS5 knowledge base, deterministic simulation/digital-twin substrates, and a JSON-RPC 2.0 MCP tool server.
 
-## Architecture
-
-```text
-  Intent (3GPP / O-RAN / IETF clause, KPI anomaly, or research hypothesis)
-                                   │
-                                   ▼
-  ┌─────────────────────────────────────────────────────────────────────┐
-  │ 6-Stage Verifiable Pipeline (SHA-256 chained artifacts)             │
-  │  (1) SpecAnalyzer ──► (2) CodeAnalyzer ──► (3) CodeWriter           │
-  │         ▲                                         │                 │
-  │         │          ┌── Self-Healing Retry Loop ◄──┘                 │
-  │         │          ▼                                                │
-  │  (6) Ingest ◄── (5) Analyzer ◄── (4) TestRunner (Policy Gates)      │
-  └──────┬───────────────────────────────┬──────────────────────────────┘
-         │                               │
-         ▼                               ▼
-  Hybrid Knowledge Base           Pluggable SubstrateAdapter
-  • SQLite FTS5 (BM25) +          • ProtocolSimAdapter (CI wire checks)
-    optional vector hook          • DigitalTwinAdapter (MAVERIC RF + CHO
-  • 3GPP/O-RAN/IETF corpus          3–200 km/h anti-ping-pong + O1/E3)
-  • Past runs & failure memory    • HilOtaAdapter (OAI/srsRAN/USRP hook)
-         │
-         ▼
-  AI-Ready Surface: Python SDK • CLI • JSON-RPC MCP Server • ModelRouter
-```
-
-## Core Pillars
-
-1. **Schema-First Contracts & SHA-256 Provenance**: Every stage emits a strictly validated JSON artifact linked by parent digest (`SpecBrief → ImplementationPlan → PatchArtifact → TestArtifact → EvidenceScorecard → IngestRecord`).
-2. **AI-Ready Agent Surface**: Native JSON-RPC MCP tool server + tiered `ModelRouter` (frontier planner/reviewer + cheap/local parallel coders with retry & budget circuit breakers).
-3. **Non-Bypassable Policy Gates**: Static/hygiene gate, control-plane safety gate (`tx-id`, `if-match` CAS, priority leases, widening-only PRB masks), and RF/KPI regression gate (`Q1`/`Q2`/`Q3`).
-4. **Offline-First Hybrid Knowledge Base**: SQLite FTS5 (BM25) + pluggable vector embeddings over curated 3GPP/O-RAN/IETF spec clauses and ingested run history (wins + failure post-mortems).
-5. **Lab-to-Field `SubstrateAdapter`**: Identical experiment manifests across deterministic protocol simulation, RF digital twin (including `TS 38.331` CHO + `E2SM-RC` anti-ping-pong sweeps), and HIL/OTA adapters.
-
-## Ecosystem
-
-- [`o1-netconfd-rs`](https://github.com/mgunjan/o1-netconfd-rs): Rust O-RAN O1 NETCONF/YANG southbound server with transaction provenance, `if-match` CAS, WG2 priority leases, and E3 dApp widening-only PRB masks.
-- [`autonomous-ran-assurance`](https://github.com/mgunjan/autonomous-ran-assurance): `Q1/Q2/Q3` assurance harness bridging `o1-netconfd-rs`, MAVERIC RF digital twin, and `libe3` O1+E3 cross-interface experiments.
-- `continuum-6g` *(this repo)*: Spec-to-code-to-evidence orchestrator, hybrid spec KB, policy gates, and MCP agent surface.
-
-## Quickstart
+## 30-Second Quickstart
 
 ```bash
-python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m continuum6g.cli run --intent "Implement CHO per TS 38.331 with anti-ping-pong"
 ```
+
+## Status & Honesty Matrix (v0.1.0)
+
+| Component | Status | What It Actually Does Today |
+|---|---|---|
+| Stage contracts & SHA-256 `ProvenanceChain` (`schemas.py`, `provenance.py`) | **Implemented** | Strict dataclass validation, canonical JSON SHA-256 chaining, tamper detection. |
+| `PolicyGateEngine` (`gates.py`) | **Implemented** | Static hygiene checks, control-plane `tx-id` / `if-match` / widening-only PRB mask checks, RF KPI threshold checks. |
+| `HybridKnowledgeBase` (`kb.py`, `corpus.py`) | **Implemented (small curated corpus)** | SQLite FTS5 (BM25) + pluggable vector-embedder RRF hook, seeded with **10 hand-curated** 3GPP/O-RAN/IETF clause summaries and ingested run history. |
+| `ProtocolSimAdapter` & `DigitalTwinAdapter` (`substrates.py`) | **Simulated (deterministic)** | Deterministic Python simulations of O1 `if-match` CAS, E3 PRB mask monotonicity, O1+E3 PRB blanking, and a `3–200 km/h` CHO + anti-ping-pong sweep. |
+| `ContinuumOrchestrator` & `ContinuumMcpServer` (`orchestrator.py`, `mcp_server.py`, `cli.py`) | **Implemented (pluggable AI hook)** | Full 6-stage self-healing retry loop, CLI, and 6-tool JSON-RPC 2.0 MCP server. Uses a deterministic template `CodeWriter` by default unless you plug in an external AI coding backend via `code_writer_hook`. |
+| `ModelRouter` (`router.py`) | **Implemented (policy/budget only)** | Selects model tiers, enforces USD/token budgets and failure circuit breakers; does **not** make live LLM API calls directly. |
+| `HilOtaAdapter` (`substrates.py`) | **Interface Stub / Dry-Run** | Dry-run readiness check and `calibrate_twin_from_field()` math hook; **not** connected to live OAI/srsRAN/USRP hardware yet. |
+
+## Related Repositories
+
+- [`o1-evidence-demo`](https://github.com/mgunjan/o1-evidence-demo): IEEE RRSA 2026 paper, slides, and 3-server O1 attribution benchmark (`netopeer2`, `Clixon`, `o1-netconfd-rs`).
+- [`o1-netconfd-rs`](https://github.com/mgunjan/o1-netconfd-rs): Reference Rust O1 NETCONF-over-SSH2 server (`tx-id`, RFC 6470 replay, `if-match` CAS, WG2 priority leases).
+- [`autonomous-ran-assurance`](https://github.com/mgunjan/autonomous-ran-assurance): Cross-layer `Q1/Q2/Q3` assurance harness and 3GPP RF twin / E3 bridge experiments.
 
 ## License
 
