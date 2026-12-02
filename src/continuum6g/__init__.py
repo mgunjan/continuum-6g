@@ -9,6 +9,15 @@ from continuum6g.gates import (
     StaticHygieneGate,
 )
 from continuum6g.kb import HybridKnowledgeBase, SearchHit
+from continuum6g.llm import (
+    LlmCodeWriter,
+    LlmProvider,
+    LlmProviderError,
+    LlmRequest,
+    LlmResponse,
+    StdlibHttpLlmProvider,
+    detect_live_provider,
+)
 from continuum6g.mcp_server import ContinuumMcpServer
 from continuum6g.orchestrator import ContinuumOrchestrator, PipelineResult
 from continuum6g.provenance import (
@@ -62,6 +71,11 @@ __all__ = [
     "HybridKnowledgeBase",
     "ImplementationPlan",
     "IngestRecord",
+    "LlmCodeWriter",
+    "LlmProvider",
+    "LlmProviderError",
+    "LlmRequest",
+    "LlmResponse",
     "ModelRouter",
     "ModelTier",
     "PatchArtifact",
@@ -77,11 +91,13 @@ __all__ = [
     "SpecClause",
     "StageRoute",
     "StaticHygieneGate",
+    "StdlibHttpLlmProvider",
     "SubstrateAdapter",
     "SubstrateRegistry",
     "SubstrateResult",
     "TestArtifact",
     "__version__",
     "canonical_json",
+    "detect_live_provider",
     "sha256_hex",
 ]
